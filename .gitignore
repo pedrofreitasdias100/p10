@@ -1,0 +1,10 @@
+.env
+**/.gradle/
+**/build/
+**/target/
+**/data/
+**/bin/
+logs/
+*.log
+.idea/
+.vscode/

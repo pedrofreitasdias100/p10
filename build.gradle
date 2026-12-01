@@ -1,0 +1,5 @@
+plugins { id 'base' }
+tasks.register('verificar') {
+    dependsOn subprojects.collect { it.path + ':test' }
+    dependsOn subprojects.collect { it.path + ':bootJar' }
+}

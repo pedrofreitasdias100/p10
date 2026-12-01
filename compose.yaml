@@ -1,0 +1,203 @@
+name: clinica-integrada
+
+x-env: &env
+  EUREKA_URI: http://eureka:8761/eureka/
+  EUREKA_INSTANCE_PREFER_IP_ADDRESS: "false"
+  JWT_SECRET: ${JWT_SECRET:?Execute iniciar.ps1 ou copie .env.example para .env}
+  JAVA_TOOL_OPTIONS: -Xms64m -Xmx256m -XX:ActiveProcessorCount=2
+  TZ: America/Sao_Paulo
+
+x-base: &base
+  restart: unless-stopped
+  stop_grace_period: 30s
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "3"
+
+services:
+  eureka:
+    <<: *base
+    build: ./clinica-eureka-server
+    environment:
+      <<: *env
+      EUREKA_INSTANCE_HOSTNAME: eureka
+    ports:
+      - "127.0.0.1:8761:8761"
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://localhost:8761/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 24
+      start_period: 60s
+
+  usuario:
+    <<: *base
+    build: ./clinica-usuario-service
+    environment:
+      <<: *env
+      EUREKA_INSTANCE_HOSTNAME: usuario
+      APP_DEMO_ENABLED: ${APP_DEMO_ENABLED:-true}
+      DEMO_ADMIN_EMAIL: ${DEMO_ADMIN_EMAIL:-admin@clinica.local}
+      DEMO_ADMIN_PASSWORD: ${DEMO_ADMIN_PASSWORD:?Defina DEMO_ADMIN_PASSWORD no .env}
+    volumes:
+      - usuario-data:/app/data
+    depends_on:
+      eureka:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://localhost:8081/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 24
+      start_period: 60s
+
+  paciente:
+    <<: *base
+    build: ./clinica-paciente-service
+    environment:
+      <<: *env
+      EUREKA_INSTANCE_HOSTNAME: paciente
+    volumes:
+      - paciente-data:/app/data
+    depends_on:
+      eureka:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://localhost:8082/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 24
+      start_period: 60s
+
+  atendimento:
+    <<: *base
+    build: ./clinica-atendimento-service
+    environment:
+      <<: *env
+      EUREKA_INSTANCE_HOSTNAME: atendimento
+    volumes:
+      - atendimento-data:/app/data
+    depends_on:
+      eureka:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://localhost:8083/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 24
+      start_period: 60s
+
+  farmacia:
+    <<: *base
+    build: ./clinica-farmacia-service
+    environment:
+      <<: *env
+      EUREKA_INSTANCE_HOSTNAME: farmacia
+    volumes:
+      - farmacia-data:/app/data
+    depends_on:
+      eureka:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://localhost:8084/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 24
+      start_period: 60s
+
+  auditoria:
+    <<: *base
+    build: ./clinica-auditoria-service
+    environment:
+      <<: *env
+      EUREKA_INSTANCE_HOSTNAME: auditoria
+    volumes:
+      - auditoria-data:/app/data
+    depends_on:
+      eureka:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://localhost:8085/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 24
+      start_period: 60s
+
+  relatorio:
+    <<: *base
+    build: ./clinica-relatorio-service
+    environment:
+      <<: *env
+      EUREKA_INSTANCE_HOSTNAME: relatorio
+    volumes:
+      - relatorio-data:/app/data
+    depends_on:
+      eureka:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://localhost:8086/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 24
+      start_period: 60s
+
+  colaboradores:
+    <<: *base
+    build: ./clinica-colaboradores-service
+    environment:
+      <<: *env
+      EUREKA_INSTANCE_HOSTNAME: colaboradores
+    volumes:
+      - colaboradores-data:/app/data
+    depends_on:
+      eureka:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://localhost:8087/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 24
+      start_period: 60s
+
+  gateway:
+    <<: *base
+    build: ./clinica-gateway
+    environment:
+      <<: *env
+      EUREKA_INSTANCE_HOSTNAME: gateway
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      eureka:
+        condition: service_healthy
+      usuario:
+        condition: service_healthy
+      paciente:
+        condition: service_healthy
+      atendimento:
+        condition: service_healthy
+      farmacia:
+        condition: service_healthy
+      auditoria:
+        condition: service_healthy
+      relatorio:
+        condition: service_healthy
+      colaboradores:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://localhost:8080/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 24
+      start_period: 60s
+
+volumes:
+  usuario-data:
+  paciente-data:
+  atendimento-data:
+  farmacia-data:
+  auditoria-data:
+  relatorio-data:
+  colaboradores-data:
